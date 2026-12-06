@@ -17,8 +17,8 @@
         - { name: Serial0/1/0, description: WAN - to Router2 S0/1/0, ipv4: 10.0.12.1/30 }
       Router2:
         - { name: GigabitEthernet0/0/0, description: MGMT - to Switch2 }
-        - { name: Serial0/1/0, description: WAN - to Router1 S0/1/0, ipv4: 10.0.12.2/30, clock_rate: 64000 }
-        - { name: Serial0/1/1, description: WAN - to Router3 S0/1/0, ipv4: 10.0.23.1/30, clock_rate: 64000 }
+        - { name: Serial0/1/0, description: WAN - to Router1 S0/1/0, ipv4: 10.0.12.2/30, }
+        - { name: Serial0/1/1, description: WAN - to Router3 S0/1/0, ipv4: 10.0.23.1/30, }
       Router3:
         - { name: GigabitEthernet0/0/0, description: MGMT - to Switch2 }
         - { name: Serial0/1/0, description: WAN - to Router2 S0/1/1, ipv4: 10.0.23.2/30 }
@@ -68,16 +68,7 @@
       loop: "{{ interfaces | selectattr('ipv4', 'defined') | list }}"
       loop_control:
         label: "{{ item.name }} {{ item.ipv4 }}"
-
-    - name: Set clock rate on DCE serial interfaces
-      cisco.ios.ios_config:
-        parents: "interface {{ item.name }}"
-        lines:
-          - "clock rate {{ item.clock_rate }}"
-      loop: "{{ interfaces | selectattr('clock_rate', 'defined') | list }}"
-      loop_control:
-        label: "{{ item.name }} {{ item.clock_rate }}"
-
+        
     - name: Show interface status
       cisco.ios.ios_command:
         commands:
