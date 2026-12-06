@@ -1,0 +1,29 @@
+# Step 1 - Confirm Ansible can reach and log in to all five devices
+# before anything is changed.
+- name: Verify connectivity to all devices
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Log in and run 'show version'
+      cisco.ios.ios_command:
+        commands:
+          - show version | include uptime|Version
+      register: version_out
+
+    - name: Confirm we have privileged (enable) access
+      cisco.ios.ios_command:
+        commands:
+          - show privilege
+      register: priv_out
+
+    - name: Fail if not at privilege level 15
+      ansible.builtin.assert:
+        that:
+          - "'15' in priv_out.stdout[0]"
+        fail_msg: "{{ inventory_hostname }} logged in but is not at privilege 15 - check the enable password."
+        success_msg: "{{ inventory_hostname }} reachable with privilege 15."
+
+    - name: Show result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} ({{ ansible_host }}) -> {{ version_out.stdout_lines[0] }}"

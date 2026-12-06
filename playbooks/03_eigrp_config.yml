@@ -1,0 +1,108 @@
+---
+# Step 3 - EIGRP AS 100 on the three routers, with three loopbacks
+# per router advertised alongside the connected serial links.
+- name: EIGRP configuration
+  hosts: routers
+  gather_facts: false
+
+  vars:
+    eigrp_as: 100
+
+    # Settings for each router, looked up by inventory name
+    eigrp_settings:
+      Router1:
+        router_id: 1.1.1.1
+        loopbacks:
+          - { name: Loopback1, ipv4: 172.16.11.1/24 }
+          - { name: Loopback2, ipv4: 172.16.12.1/24 }
+          - { name: Loopback3, ipv4: 172.16.13.1/24 }
+        networks:
+          - { network: 10.0.12.0,   wildcard: 0.0.0.3 }     # serial to Router2
+          - { network: 172.16.11.0, wildcard: 0.0.0.255 }
+          - { network: 172.16.12.0, wildcard: 0.0.0.255 }
+          - { network: 172.16.13.0, wildcard: 0.0.0.255 }
+      Router2:
+        router_id: 2.2.2.2
+        loopbacks:
+          - { name: Loopback1, ipv4: 172.16.21.1/24 }
+          - { name: Loopback2, ipv4: 172.16.22.1/24 }
+          - { name: Loopback3, ipv4: 172.16.23.1/24 }
+        networks:
+          - { network: 10.0.12.0,   wildcard: 0.0.0.3 }     # serial to Router1
+          - { network: 10.0.23.0,   wildcard: 0.0.0.3 }     # serial to Router3
+          - { network: 172.16.21.0, wildcard: 0.0.0.255 }
+          - { network: 172.16.22.0, wildcard: 0.0.0.255 }
+          - { network: 172.16.23.0, wildcard: 0.0.0.255 }
+      Router3:
+        router_id: 3.3.3.3
+        loopbacks:
+          - { name: Loopback1, ipv4: 172.16.31.1/24 }
+          - { name: Loopback2, ipv4: 172.16.32.1/24 }
+          - { name: Loopback3, ipv4: 172.16.33.1/24 }
+        networks:
+          - { network: 10.0.23.0,   wildcard: 0.0.0.3 }     # serial to Router2
+          - { network: 172.16.31.0, wildcard: 0.0.0.255 }
+          - { network: 172.16.32.0, wildcard: 0.0.0.255 }
+          - { network: 172.16.33.0, wildcard: 0.0.0.255 }
+
+    # This router's settings
+    eigrp: "{{ eigrp_settings[inventory_hostname] }}"
+
+  tasks:
+    - name: Create loopback interfaces
+      cisco.ios.ios_interfaces:
+        config:
+          - name: "{{ item.name }}"
+            description: "EIGRP test network {{ item.ipv4 }}"
+            enabled: true
+        state: merged
+      loop: "{{ eigrp.loopbacks }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Assign loopback addresses
+      cisco.ios.ios_l3_interfaces:
+        config:
+          - name: "{{ item.name }}"
+            ipv4:
+              - address: "{{ item.ipv4 }}"
+        state: merged
+      loop: "{{ eigrp.loopbacks }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.ipv4 }}"
+
+    - name: Enable EIGRP and set router ID
+      cisco.ios.ios_config:
+        parents: "router eigrp {{ eigrp_as }}"
+        lines:
+          - "eigrp router-id {{ eigrp.router_id }}"
+          - no auto-summary
+
+    - name: Advertise networks into EIGRP
+      cisco.ios.ios_config:
+        parents: "router eigrp {{ eigrp_as }}"
+        lines:
+          - "network {{ item.network }} {{ item.wildcard }}"
+      loop: "{{ eigrp.networks }}"
+      loop_control:
+        label: "{{ item.network }} {{ item.wildcard }}"
+
+    - name: Give neighbors time to form
+      ansible.builtin.pause:
+        seconds: 15
+      run_once: true
+
+    - name: Check EIGRP neighbors and learned routes
+      cisco.ios.ios_command:
+        commands:
+          - show ip eigrp neighbors
+          - show ip route eigrp
+      register: eigrp_out
+
+    - name: Show EIGRP neighbors
+      ansible.builtin.debug:
+        var: eigrp_out.stdout_lines[0]
+
+    - name: Show EIGRP routes
+      ansible.builtin.debug:
+        var: eigrp_out.stdout_lines[1]

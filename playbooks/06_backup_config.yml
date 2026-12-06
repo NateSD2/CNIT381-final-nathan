@@ -1,0 +1,24 @@
+---
+# Step 6 - Run last. Saves each device's running config to
+# backups/<hostname>.cfg (one file per device).
+- name: Back up running configurations
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Save running-config to startup-config on the device
+      cisco.ios.ios_command:
+        commands:
+          - write memory
+
+    - name: Back up running-config to backups/
+      cisco.ios.ios_config:
+        backup: true
+        backup_options:
+          dir_path: "{{ playbook_dir }}/backups"
+          filename: "{{ inventory_hostname }}.cfg"
+      register: backup_out
+
+    - name: Show where the backup was saved
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} -> {{ backup_out.backup_path }}"

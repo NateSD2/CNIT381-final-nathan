@@ -1,0 +1,89 @@
+- name: Base configuration
+  hosts: all
+  gather_facts: false
+
+  vars:
+    banner_text: |
+      
+      AUTHORIZED ACCESS ONLY                                      
+      This device is managed by Ansible. Unauthorized access is prohibited and all activity may be monitored and logged.    
+      
+
+    # Interfaces for each device, looked up by the device's inventory name.
+    # G0/0/0 on the routers keeps its manual management IP description only.
+    device_interfaces:
+      Router1:
+        - { name: GigabitEthernet0/0/0, description: MGMT - to Switch2 }
+        - { name: Serial0/1/0, description: WAN - to Router2 S0/1/0, ipv4: 10.0.12.1/30 }
+      Router2:
+        - { name: GigabitEthernet0/0/0, description: MGMT - to Switch2 }
+        - { name: Serial0/1/0, description: WAN - to Router1 S0/1/0, ipv4: 10.0.12.2/30, clock_rate: 64000 }
+        - { name: Serial0/1/1, description: WAN - to Router3 S0/1/0, ipv4: 10.0.23.1/30, clock_rate: 64000 }
+      Router3:
+        - { name: GigabitEthernet0/0/0, description: MGMT - to Switch2 }
+        - { name: Serial0/1/0, description: WAN - to Router2 S0/1/1, ipv4: 10.0.23.2/30 }
+      Switch1:
+        - { name: GigabitEthernet1/0/2, description: Uplink - to Switch2 Gi0/4 }
+        - { name: GigabitEthernet1/0/23, description: Access - Ubuntu PC1 }
+      Switch2:
+        - { name: GigabitEthernet1/0/1, description: Trunk - to Switch1 Gi1/0/2 }
+        - { name: GigabitEthernet1/0/2, description: Trunk - to Router1 G0/0/0 }
+        - { name: GigabitEthernet1/0/3, description: To Router2 G0/0/0 }
+        - { name: GigabitEthernet1/0/4, description: To Router3 G0/0/0 }
+
+    # This device's list (e.g. Router2 gets device_interfaces['Router2'])
+    interfaces: "{{ device_interfaces[inventory_hostname] }}"
+
+  tasks:
+    - name: Set hostname
+      cisco.ios.ios_hostname:
+        config:
+          hostname: "{{ inventory_hostname }}"
+        state: merged
+
+    - name: Configure login banner
+      cisco.ios.ios_banner:
+        banner: login
+        text: "{{ banner_text }}"
+        state: present
+
+    - name: Set interface descriptions and bring links up
+      cisco.ios.ios_interfaces:
+        config:
+          - name: "{{ item.name }}"
+            description: "{{ item.description }}"
+            enabled: true
+        state: merged
+      loop: "{{ interfaces }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Assign IPv4 addresses (routed links only)
+      cisco.ios.ios_l3_interfaces:
+        config:
+          - name: "{{ item.name }}"
+            ipv4:
+              - address: "{{ item.ipv4 }}"
+        state: merged
+      loop: "{{ interfaces | selectattr('ipv4', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.ipv4 }}"
+
+    - name: Set clock rate on DCE serial interfaces
+      cisco.ios.ios_config:
+        parents: "interface {{ item.name }}"
+        lines:
+          - "clock rate {{ item.clock_rate }}"
+      loop: "{{ interfaces | selectattr('clock_rate', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.name }} {{ item.clock_rate }}"
+
+    - name: Show interface status
+      cisco.ios.ios_command:
+        commands:
+          - show ip interface brief | exclude unassigned
+      register: int_out
+
+    - name: Print interface status
+      ansible.builtin.debug:
+        var: int_out.stdout_lines[0]

@@ -1,0 +1,34 @@
+---
+# Step 5 - NTP and buffered logging on all devices.
+- name: Network services
+  hosts: all
+  gather_facts: false
+
+  vars:
+    ntp_server: 216.239.35.0       # time.google.com (IP used - devices have no DNS)
+    logging_buffer_size: 16384
+
+  tasks:
+    - name: Point NTP at time.google.com
+      cisco.ios.ios_ntp_global:
+        config:
+          servers:
+            - server: "{{ ntp_server }}"
+        state: merged
+
+    - name: Enable buffered logging
+      cisco.ios.ios_logging_global:
+        config:
+          buffered:
+            size: "{{ logging_buffer_size }}"
+        state: merged
+
+    - name: Verify
+      cisco.ios.ios_command:
+        commands:
+          - show running-config | include ^ntp|^logging buffered
+      register: svc_out
+
+    - name: Show services config
+      ansible.builtin.debug:
+        var: svc_out.stdout_lines[0]
