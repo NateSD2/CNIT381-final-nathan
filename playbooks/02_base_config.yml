@@ -3,7 +3,7 @@
   gather_facts: false
 
   vars:
-    banner_text: |
+    banner_text: |-
       
       AUTHORIZED ACCESS ONLY                                      
       This device is managed by Ansible. Unauthorized access is prohibited and all activity may be monitored and logged.    
@@ -31,7 +31,7 @@
         - { name: GigabitEthernet1/0/3, description: To Router2 G0/0/0 }
         - { name: GigabitEthernet1/0/4, description: To Router3 G0/0/0 }
 
-    # This device's list (e.g. Router2 gets device_interfaces['Router2'])
+    # This device's list (Router2 gets device_interfaces['Router2'])
     interfaces: "{{ device_interfaces[inventory_hostname] }}"
 
   tasks:
@@ -68,7 +68,7 @@
       loop: "{{ interfaces | selectattr('ipv4', 'defined') | list }}"
       loop_control:
         label: "{{ item.name }} {{ item.ipv4 }}"
-        
+
     - name: Show interface status
       cisco.ios.ios_command:
         commands:
