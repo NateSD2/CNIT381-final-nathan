@@ -1,6 +1,5 @@
 ---
-# Step 4 - VLANs on both switches, the Switch1<->Switch2 trunk,
-# and the trunk from Switch2 up to Router1 (router-on-a-stick).
+# Step 4 VLANs on both switches, the Switch1<->Switch2 trunk,
 
 - name: VLANs and trunks on the switches
   hosts: switches
@@ -13,15 +12,15 @@
       - { id: 99, name: MANAGEMENT }
 
     trunk_allowed_vlans: "10,20,99"
-    trunk_native_vlan: 99      # untagged traffic = management, so SSH keeps working
+    trunk_native_vlan: 99      # untagged Management traffic
 
-    # Trunk ports on each switch, looked up by inventory name
+    # Trunk ports on each switch, looked up by the inventory.ini 
     switch_trunks:
       Switch1:
         - GigabitEthernet1/0/2   # to Switch2
       Switch2:
         - GigabitEthernet1/0/1   # to Switch1
-        - GigabitEthernet1/0/2  # up to Router1
+        - GigabitEthernet1/0/2   # up to Router1
 
   tasks:
     - name: Create VLANs
@@ -39,9 +38,8 @@
       cisco.ios.ios_config:
         parents: "interface {{ item }}"
         lines:
-          # Order matters: native VLAN is set before the port becomes a trunk,
+          # native VLAN is set before the port becomes a trunk,
           # so management traffic never leaves VLAN 99.
-          - switchport trunk encapsulation dot1q
           - "switchport trunk native vlan {{ trunk_native_vlan }}"
           - "switchport trunk allowed vlan {{ trunk_allowed_vlans }}"
           - switchport mode trunk
@@ -63,21 +61,21 @@
         var: vlan_out.stdout_lines[1]
 
 
-- name: Router-on-a-stick on Router1 (router end of the trunk)
+- name: Router-on-a-stick on Router1
   hosts: Router1
   gather_facts: false
 
   vars:
     eigrp_as: 100
-    # G0/0/0 keeps its untagged management IP (native VLAN 99);
-    # tagged VLANs 10 and 20 get subinterfaces.
+    # G0/0/0 keeps the untagged management IP tagged VLANs 10 and 20 get subinterfaces.
+
     trunk_parent: GigabitEthernet0/0/0
     subinterfaces:
-      - { vlan: 10, description: DATA gateway,  ip: 192.168.10.1, mask: 255.255.255.0, network: 192.168.10.0, wildcard: 0.0.0.255 }
-      - { vlan: 20, description: VOICE gateway, ip: 192.168.20.1, mask: 255.255.255.0, network: 192.168.20.0, wildcard: 0.0.0.255 }
+      - { vlan: 10, description: DATA Gateway,  ip: 192.168.10.1, mask: 255.255.255.0, network: 192.168.10.0, wildcard: 0.0.0.255 }
+      - { vlan: 20, description: VOICE Gateway, ip: 192.168.20.1, mask: 255.255.255.0, network: 192.168.20.0, wildcard: 0.0.0.255 }
 
   tasks:
-    - name: Create a subinterface per VLAN
+    - name: Create a subinterface for each VLAN
       cisco.ios.ios_config:
         parents: "interface {{ trunk_parent }}.{{ item.vlan }}"
         lines:
