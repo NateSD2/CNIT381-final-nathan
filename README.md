@@ -1,58 +1,41 @@
-# CNIT381 Final - Ansible Network Automation
+# CNIT381 Final Project - Network Automation with Ansible
 
-Three ISR4331 routers (EIGRP AS 100) and two 3560 switches (VLANs + trunks), configured in six playbooks.
+## Team
 
-## Project layout
+- Nathan
 
-```
-cnit381-final/
-├── README.md
-├── .gitignore
-├── ansible.cfg          # points Ansible at inventory.ini
-├── inventory.ini        # all 5 devices + login settings
-├── playbooks/
-│   ├── 01_verify_connectivity.yml
-│   ├── 02_base_config.yml
-│   ├── 03_eigrp_config.yml
-│   ├── 04_vlan_config.yml
-│   ├── 05_services_config.yml
-│   └── 06_backup_config.yml
-└── backups/             # filled by 06 - one .cfg per device
-```
+## Project Description
 
-Each playbook holds its own settings in a `vars:` section at the top.
+This project uses Ansible to configure a small Cisco lab of three routers and two switches. The playbooks
+verify connectivity, apply base settings, EIGRP routing, build VLANs and trunks, configure network
+services (NTP and logging), and back up every device's configuration. All devices are managed over SSH from an
+Ubuntu controller on the 192.168.100.0/24 management network.
 
-## Addressing
+## How to Run the Playbooks
 
-| Device | Management IP |
-|---|---|
-| Router1 | 192.168.100.5 (G0/0/0) |
-| Router2 | 192.168.100.10 (G0/0/0) |
-| Router3 | 192.168.100.15 (G0/0/0) |
-| Switch1 | 192.168.100.20 (VLAN 99) |
-| Switch2 | 192.168.100.25 (VLAN 99) |
-
-| Link | Subnet | Addresses |
-|---|---|---|
-| Router1 S0/1/0 – Router2 S0/1/0 | 10.0.12.0/30 | .1 / .2 (Router2 is DCE) |
-| Router2 S0/1/1 – Router3 S0/1/0 | 10.0.23.0/30 | .1 / .2 (Router2 is DCE) |
-| Switch1 Gi0/1 – Switch2 Gi0/1 | trunk | VLANs 10, 20, 99 (native 99) |
-| Switch2 Fa0/1 – Router1 G0/0/0 | trunk | router-on-a-stick |
-
-Loopbacks: Router*N* has 172.16.*N*1.1, 172.16.*N*2.1, 172.16.*N*3.1 (/24), all advertised in EIGRP.
-
-VLANs: 10 DATA (192.168.10.0/24, gw 192.168.10.1), 20 VOICE (192.168.20.0/24, gw 192.168.20.1), 99 MANAGEMENT.
-
-## Run
+From the project folder, with the Ansible virtual environment active:
 
 ```
-ansible-galaxy collection install cisco.ios ansible.netcommon
-pip install paramiko
-
+source ~/ansible-venv/bin/activate
 ansible-playbook playbooks/01_verify_connectivity.yml
 ansible-playbook playbooks/02_base_config.yml
 ansible-playbook playbooks/03_eigrp_config.yml
 ansible-playbook playbooks/04_vlan_config.yml
 ansible-playbook playbooks/05_services_config.yml
-ansible-playbook playbooks/06_backup_config.yml   # run last
+ansible-playbook playbooks/06_backup_config.yml
 ```
+
+Run them in order. 06 should be run last so the backups capture the finished configuration.
+
+## What Each Playbook Does
+
+1. **01_verify_connectivity.yml** - Logs in to all five devices and confirms Ansible can reach them with privilege level 15, without changing anything.
+2. **02_base_config.yml** - Sets hostnames, a login banner, interface descriptions, and the IP addresses on the router serial links.
+3. **03_eigrp_config.yml** - Creates three loopbacks on each router and configures EIGRP AS 100 so the routers form neighbors and share routes.
+4. **04_vlan_config.yml** - Creates VLANs 10, 20 and 99 on both switches, configures the Switch1-Switch2 trunk and the trunk up to Router1, and adds Router1 subinterfaces for inter-VLAN routing.
+5. **05_services_config.yml** - Configures the NTP server (time.google.com, 216.239.35.0) and sets `logging buffered 16384` on every device.
+6. **06_backup_config.yml** - Saves each device's running configuration into the `backups/` folder, one file per device.
+
+## RESTCONF Script and Pipeline
+
+TODO: add one line on the RESTCONF script and one on the pipeline.
