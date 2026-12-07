@@ -1,5 +1,5 @@
 ---
-# Step 6 - Run last. Saves each device's running config to
+# Step 6 Saves each device's running config to
 # backups/<hostname>.cfg (one file per device).
 - name: Back up running configurations
   hosts: all
