@@ -23,13 +23,13 @@
         - { name: GigabitEthernet0/0/0, description: MGMT - to Switch2 }
         - { name: Serial0/1/0, description: WAN - to Router2 S0/1/1, ipv4: 10.0.23.2/30 }
       Switch1:
-        - { name: GigabitEthernet1/0/2, description: Uplink - to Switch2 Gi0/4 }
+        - { name: GigabitEthernet1/0/2, description: Uplink - to Switch2 }
         - { name: GigabitEthernet1/0/23, description: Access - Ubuntu PC1 }
       Switch2:
-        - { name: GigabitEthernet1/0/1, description: Trunk - to Switch1 Gi1/0/2 }
-        - { name: GigabitEthernet1/0/2, description: Trunk - to Router1 G0/0/0 }
-        - { name: GigabitEthernet1/0/3, description: To Router2 G0/0/0 }
-        - { name: GigabitEthernet1/0/4, description: To Router3 G0/0/0 }
+        - { name: GigabitEthernet1/0/1, description: Trunk - to Switch1 }
+        - { name: GigabitEthernet1/0/2, description: Trunk - to Router1  }
+        - { name: GigabitEthernet1/0/3, description: To Router2 }
+        - { name: GigabitEthernet1/0/4, description: To Router3 }
 
     # This device's list (Router2 gets device_interfaces['Router2'])
     interfaces: "{{ device_interfaces[inventory_hostname] }}"
