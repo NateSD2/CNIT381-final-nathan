@@ -1,5 +1,4 @@
-# Step 1 - Confirm Ansible can reach and log in to all five devices
-# before anything is changed.
+#Confirm Ansible can reach and log in to all five devices
 - name: Verify connectivity to all devices
   hosts: all
   gather_facts: false
