@@ -104,3 +104,9 @@
     - name: Show subinterfaces
       ansible.builtin.debug:
         var: sub_out.stdout_lines[0]
+        
+    - name: Verify Vlans
+      cisco.ios.ios_command:
+        commands:
+          - show vlan brief
+      register: vlan_out
