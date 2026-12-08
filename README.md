@@ -38,4 +38,6 @@ Run them in order. 06 should be run last so the backups capture the finished con
 
 ## RESTCONF Script and Pipeline
 
-TODO: add one line on the RESTCONF script and one on the pipeline.
+- **RESTCONF script:** `restconf/restconf-get.py` uses Python `requests` to send a RESTCONF GET to Switch1 (`/restconf/data/ietf-interfaces:interfaces`) and prints the interface list as JSON. A matching PUT, sent from Postman, created Loopback1 on the switch.
+
+- **Pipeline:** `config-pipeline/` holds the network intent (`devices.yml`), a Jinja template and `generate.py`, which rejects duplicate or invalid IPs and renders a config for each device. It runs in Docker and in GitHub Actions (`.github/workflows/network-ci.yml`) on every push, so a bad IP fails the build.
