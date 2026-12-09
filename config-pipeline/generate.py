@@ -10,21 +10,28 @@ OUT = Path("configs")
 def load_intent(): 
     return yaml.safe_load(INTENT.read_text()) 
   
-def validate(devices): 
-    errors, seen = [], {} 
-    for dev in devices: 
-        for intf in dev.get("interfaces", []): 
-            ip = intf["ip"] 
-            try: 
-                ipaddress.ip_address(ip) 
-            except ValueError: 
-                errors.append(f"{dev['name']} {intf['name']}: invalid IP {ip}") 
-                continue 
-            if ip in seen: 
-                errors.append(f"duplicate IP {ip} on {dev['name']} {intf['name']} and {seen[ip]}")
-            else: 
-                seen[ip] = f"{dev['name']} {intf['name']}" 
-    return errors 
+def validate(devices):
+    errors, seen = [], {}
+    for dev in devices:
+        for intf in dev.get("interfaces", []):
+            ip = intf["ip"]
+            where = f"{dev['name']} {intf['name']}"
+            try:
+                if "/" not in ip:
+                    raise ValueError("missing prefix length")
+                iface = ipaddress.ip_interface(ip)
+            except ValueError:
+                errors.append(f"{where}: invalid IP {ip}")
+                continue
+            addr = str(iface.ip)
+            if addr in seen:
+                errors.append(f"duplicate IP {addr} on {where} and {seen[addr]}")
+            else:
+                seen[addr] = where
+                # split into the form Cisco IOS expects
+                intf["ip"] = addr
+                intf["mask"] = str(iface.netmask)
+    return errors
 
 def main(): 
     devices = load_intent()["devices"] 
