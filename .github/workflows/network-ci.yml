@@ -21,11 +21,12 @@ jobs:
 
       # Fails the job (exit code 1) if the intent has a duplicate or invalid IP
       - name: Validate intent and generate configs
-        run: python config-pipeline/generate.py
+        working-directory: config-pipeline
+        run: python generate.py
 
       # Only runs when the step above passed
       - name: Upload generated configs
         uses: actions/upload-artifact@v4
         with:
           name: generated-configs
-          path: config-pipeline/generated/
+          path: config-pipeline/configs/
