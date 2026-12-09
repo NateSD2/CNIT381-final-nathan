@@ -1,6 +1,4 @@
 ---
-# Step 3 - EIGRP AS 100 on the three routers, with three loopbacks
-# per router advertised alongside the connected serial links.
 - name: EIGRP configuration
   hosts: routers
   gather_facts: false
@@ -8,7 +6,7 @@
   vars:
     eigrp_as: 100
 
-    # Settings for each router, looked up by inventory name
+    # Settings for each router, looked up by inventory.ini
     eigrp_settings:
       Router1:
         router_id: 1.1.1.1

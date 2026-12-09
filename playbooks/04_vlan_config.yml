@@ -38,8 +38,6 @@
       cisco.ios.ios_config:
         parents: "interface {{ item }}"
         lines:
-          # native VLAN is set before the port becomes a trunk,
-          # so management traffic never leaves VLAN 99.
           - "switchport trunk native vlan {{ trunk_native_vlan }}"
           - "switchport trunk allowed vlan {{ trunk_allowed_vlans }}"
           - switchport mode trunk

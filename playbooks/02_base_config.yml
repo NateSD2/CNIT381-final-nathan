@@ -9,8 +9,7 @@
       This device is managed by Ansible. Unauthorized access is prohibited and all activity may be monitored and logged.    
       
 
-    # Interfaces for each device, looked up by the device's inventory name.
-    # G0/0/0 on the routers keeps its manual management IP description only.
+   
     device_interfaces:
       Router1:
         - { name: GigabitEthernet0/0/0, description: MGMT - to Switch2 }
@@ -31,7 +30,7 @@
         - { name: GigabitEthernet1/0/3, description: To Router2 }
         - { name: GigabitEthernet1/0/4, description: To Router3 }
 
-    # This device's list (Router2 gets device_interfaces['Router2'])
+    
     interfaces: "{{ device_interfaces[inventory_hostname] }}"
 
   tasks:
