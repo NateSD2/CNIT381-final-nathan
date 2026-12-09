@@ -25,7 +25,7 @@ ansible-playbook playbooks/05_services_config.yml
 ansible-playbook playbooks/06_backup_config.yml
 ```
 
-Run them in order. 06 should be run last so the backups capture the finished configuration.
+Run them in order.
 
 ## What Each Playbook Does
 
