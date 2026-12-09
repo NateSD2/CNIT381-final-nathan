@@ -16,7 +16,7 @@ devices:
     role: router
     interfaces:
       - { name: GigabitEthernet0/0/0, description: "MGMT - to Switch2", ip: 192.168.100.10/24 }
-      - { name: Serial0/1/0,          description: "WAN - to Router1", ip: 10.0.12.1/30 }
+      - { name: Serial0/1/0,          description: "WAN - to Router1", ip: 10.0.12.2/30 }
       - { name: Serial0/1/1,          description: "WAN - to Router3", ip: 10.0.23.1/30 }
       - { name: Loopback1,            description: "EIGRP loopback 1", ip: 172.16.21.1/24 }
       - { name: Loopback2,            description: "EIGRP loopback 2", ip: 172.16.22.1/24 }
